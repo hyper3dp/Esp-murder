@@ -1,0 +1,35 @@
+name: Build ESP MURDER firmware
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.x"
+      - name: Install PlatformIO
+        run: python -m pip install --upgrade platformio
+      - name: Build ESP32 firmware
+        run: pio run -e esp32dev
+      - name: Build LittleFS dashboard
+        run: pio run -e esp32dev -t buildfs
+      - name: Show binary sizes
+        run: |
+          ls -lh .pio/build/esp32dev/firmware.bin .pio/build/esp32dev/littlefs.bin
+          stat -c '%n: %s bytes' .pio/build/esp32dev/firmware.bin .pio/build/esp32dev/littlefs.bin
+      - name: Upload binaries
+        uses: actions/upload-artifact@v4
+        with:
+          name: ESP-MURDER-ESP32-binaries
+          path: |
+            .pio/build/esp32dev/firmware.bin
+            .pio/build/esp32dev/littlefs.bin
+          if-no-files-found: error
+          retention-days: 14
